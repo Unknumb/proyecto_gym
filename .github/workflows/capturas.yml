@@ -51,3 +51,13 @@ jobs:
         with:
           name: capturas-app
           path: capturas/
+      - name: Fotos en el registro (JPEG reducido, base64)
+        run: |
+          mkdir -p chicas
+          for f in capturas/*.png; do
+            n=$(basename "$f" .png)
+            sips -Z 1100 -s format jpeg -s formatOptions 80 "$f" --out "chicas/$n.jpg" >/dev/null
+            echo "===FOTO $n"
+            base64 -b 76 -i "chicas/$n.jpg"
+            echo "===FIN"
+          done
