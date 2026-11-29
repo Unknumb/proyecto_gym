@@ -106,6 +106,8 @@ private struct EntradaEtiqueta: View {
 /// Más: el resto de las secciones.
 struct MasView: View {
     @Environment(Cuenta.self) private var cuenta
+    @State private var abrirCuenta = Capturas.abrir == "cuenta"
+    @State private var abrirComo = Capturas.abrir == "como"
 
     var body: some View {
         List {
@@ -124,6 +126,8 @@ struct MasView: View {
             }
         }
         .navigationTitle("Más")
+        .navigationDestination(isPresented: $abrirCuenta) { CuentaView() }
+        .navigationDestination(isPresented: $abrirComo) { ComoFuncionaView() }
     }
 }
 

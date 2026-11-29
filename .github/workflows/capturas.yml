@@ -1,0 +1,53 @@
+name: capturas-app
+
+# Fotos de la app de iPhone en el simulador, con datos de ejemplo (modo -capturas).
+# Se descargan desde la pestaña Actions → la corrida → Artifacts → capturas-app.
+on:
+  workflow_dispatch:
+  push:
+    branches: [capturas-app]
+
+jobs:
+  capturas:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar la app para el simulador
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/SustitutoSeguro/SustitutoSeguro.xcodeproj -scheme SustitutoSeguro \
+            -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build-ios \
+            CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Abrir cada pantalla y sacar la foto
+        run: |
+          set -euxo pipefail
+          udid=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro \(" | head -1 | grep -oE '[0-9A-F-]{36}')
+          [ -n "$udid" ] || udid=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]" | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          xcrun simctl install "$udid" "build-ios/Build/Products/Debug-iphonesimulator/Sustituto Seguro.app"
+          mkdir -p capturas
+          app=cl.unknumb.sustitutoseguro
+          foto() {
+            nombre=$1; tema=$2; shift 2
+            xcrun simctl ui "$udid" appearance "$tema"
+            xcrun simctl terminate "$udid" $app || true
+            xcrun simctl launch "$udid" $app -capturas "$@"
+            sleep 8
+            xcrun simctl io "$udid" screenshot "capturas/$nombre.png"
+          }
+          foto 01_inicio dark
+          foto 02_rutina dark -pestana rutina
+          foto 03_entrenar_elegir_dia dark -pestana entrenar
+          foto 04_entrenar_en_curso dark -pestana entrenar -encurso
+          foto 05_progreso dark -pestana progreso
+          foto 06_mas dark -pestana mas
+          foto 07_mi_cuenta dark -pestana mas -abrir cuenta -servidor https://3.85.12.40.sslip.io
+          foto 08_como_funciona dark -pestana mas -abrir como
+          foto 09_inicio_claro light
+          foto 10_rutina_claro light -pestana rutina
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-app
+          path: capturas/
